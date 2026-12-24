@@ -1,0 +1,32 @@
+# Dependências
+node_modules/
+.pnp/
+.pnp.js
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Variáveis de ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# Build e caches
+dist/
+build/
+.next/
+out/
+coverage/
+*.log
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDEs e editores
+.vscode/
+.idea/
+*.swp
+*.swo
