@@ -19,6 +19,9 @@ build/
 out/
 coverage/
 *.log
+*.tsbuildinfo
+next-env.d.ts
+AGENTS.md
 
 # Sistema operacional
 .DS_Store

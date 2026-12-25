@@ -1,0 +1,1 @@
+ALTER TABLE "face_templates" ALTER COLUMN "model_version" SET DEFAULT 'urdu/mapa-vetorial@2';
