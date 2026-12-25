@@ -1,30 +1,29 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** Símbolo oficial da Urdume: urdidura (sálvia) e trama (papel) cruzadas, com o fio que escapa (terracota) e o olho da agulha. */
+/**
+ * Símbolo do Urdu ID: um **U** (de Urdu) em sálvia, com o **ponto** em terracota
+ * dentro do arco — o "ponto" do relógio e o olhar de quem bate o cartão.
+ * A trama e o fio da Urdume (o ateliê) seguem na assinatura da marca.
+ * A base de tinta e a paleta sálvia/papel/terracota mantêm o parentesco com o ateliê.
+ */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn("size-9 shrink-0", className)} aria-hidden>
-      <rect width="64" height="64" rx="11" fill="#141612" />
-      <g fill="#efece4">
-        <rect x="8" y="8" width="48" height="10" />
-        <rect x="8" y="27" width="48" height="10" />
-        <rect x="8" y="46" width="48" height="10" />
-      </g>
-      <g fill="#a3b86c">
-        <rect x="8" y="8" width="10" height="19" />
-        <rect x="8" y="37" width="10" height="19" />
-        <rect x="27" y="18" width="10" height="28" />
-        <rect x="46" y="8" width="10" height="19" />
-        <rect x="46" y="37" width="10" height="19" />
-      </g>
-      <path d="M53 32C58 32 60 26 59 18" fill="none" stroke="#d96b43" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="59" cy="13.4" r="3.4" fill="none" stroke="#d96b43" strokeWidth="2.4" />
+      <rect width="64" height="64" rx="12" fill="#141612" />
+      <path
+        d="M16 15.5v19.5a16 16 0 0 0 32 0V15.5"
+        fill="none"
+        stroke="#a3b86c"
+        strokeWidth="11"
+        strokeLinecap="round"
+      />
+      <circle cx="32" cy="28.5" r="6.4" fill="#d96b43" />
     </svg>
   );
 }
 
-/** Assinatura em palavra da Urdume (URDUME), do símbolo vetorial oficial. */
+/** Assinatura em palavra da Urdume (URDUME), do símbolo vetorial do ateliê. */
 export function UrdumeWordmark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 274 48" className={cn("h-5 w-auto", className)} aria-hidden>
@@ -37,7 +36,7 @@ export function UrdumeWordmark({ className }: { className?: string }) {
 }
 
 /**
- * Marca do Urdu ID: símbolo oficial da Urdume + nome do produto.
+ * Marca do Urdu ID: símbolo próprio (U + ponto) + nome do produto.
  * A Urdume — Ateliê de Software aparece como assinatura quando `showTagline` está ligado.
  */
 export function Logo({

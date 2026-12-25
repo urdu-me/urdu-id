@@ -12,10 +12,13 @@ em CSV.
 > Projeto em validação. Não substitui, por si só, a homologação exigida pela legislação trabalhista
 > (Portaria MTP 671/2021 e correlatas). Avalie com o jurídico o RIPD e o contrato com os titulares antes de produção.
 
-## Identidade visual — Urdume
+## Identidade visual — Urdu ID sobre a paleta da Urdume
 
-O Urdu ID veste a marca do ateliê: o símbolo é o **urdume** (fios verticais em sálvia) cruzado com a **trama**
-(fios horizontais em papel), do qual escapa **o fio que salta** em terracota — o olho da agulha.
+O **Urdu ID tem símbolo próprio**: um **U** (de Urdu) em sálvia, com o **ponto** em terracota dentro do arco — o
+"ponto" do relógio e o olhar de quem registra a jornada. A base de tinta e a paleta sálvia/papel/terracota mantêm o
+parentesco com o ateliê. A **Urdume** aparece como assinatura: o símbolo do urdume (fios verticais em sálvia cruzados
+com a trama em papel, de onde escapa o fio em terracota) e a palavra **URDUME** ficam reservados à marca do ateliê
+("por Urdume — Ateliê de Software").
 
 | Token | Cor | Hex | Uso |
 | --- | --- | --- | --- |
@@ -29,9 +32,10 @@ O Urdu ID veste a marca do ateliê: o símbolo é o **urdume** (fios verticais e
 | Âmbar | `--amber` | `#D99B38` | Etiquetas e detalhes |
 
 Tipografia: **Syne** (700/800) nos títulos, **Space Grotesk** (400–700) no texto corrido e **Space Mono**
-(400/700) em etiquetas, números e dados técnicos. Regras da marca: não distorcer o símbolo, não trocar a ordem dos
-fios, não aplicar sombras coloridas sobre o símbolo e usar o símbolo sozinho abaixo de 32 px de altura. O nome do
-produto aparece como **Urdu ID**, sempre acompanhado da assinatura **Urdume — Ateliê de Software** quando houver espaço.
+(400/700) em etiquetas, números e dados técnicos. Regras da marca: não distorcer o símbolo do Urdu ID, não trocar a
+cor do ponto (sempre terracota), não aplicar sombras coloridas sobre o símbolo e usar o símbolo sozinho abaixo de
+32 px de altura (o U e o ponto continuam legíveis até 16 px). O nome do produto aparece como **Urdu ID**, sempre
+acompanhado da assinatura **Urdume — Ateliê de Software** quando houver espaço.
 
 ## Stack (tudo com plano gratuito / código aberto)
 
@@ -240,7 +244,7 @@ src/
     entrar/, cadastro/, onboarding/, offline/, page.tsx (landing)
     fonts/                # Syne, Space Grotesk e Space Mono (woff2 locais da identidade Urdume)
     globals.css           # tokens da marca Urdume (Tinta, Papel, Sálvia, Terracota, Azul, Âmbar) e utilidades
-  components/               # UI (button, input, card, badge, alert), logo (símbolo Urdume), shell, punch-panel, face-enroll, admin/*
+  components/               # UI (button, input, card, badge, alert), logo (símbolo Urdu ID = U + ponto; assinatura Urdume), shell, punch-panel, face-enroll, admin/*
   db/
     auth-schema.ts          # user, session, account, verification (Better Auth)
     app-schema.ts           # organizations, memberships, work_sites, face_templates, time_records, audit_logs
