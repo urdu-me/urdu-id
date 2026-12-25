@@ -76,6 +76,8 @@ type MemberSummary = {
   position: string | null;
   department: string | null;
   employeeCode: string | null;
+  /** Sede vinculada ao perfil (null = sem sede fixa). */
+  siteName: string | null;
   days: DayRow[];
   workedMs: number;
   intervalMs: number;
@@ -152,9 +154,11 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: S
         position: memberships.position,
         department: memberships.department,
         employeeCode: memberships.employeeCode,
+        siteName: workSites.name,
       })
       .from(memberships)
       .innerJoin(user, eq(memberships.userId, user.id))
+      .leftJoin(workSites, eq(memberships.workSiteId, workSites.id))
       .where(eq(memberships.orgId, orgId)),
     db
       .select({
@@ -202,6 +206,7 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: S
         position: m.position,
         department: m.department,
         employeeCode: m.employeeCode,
+        siteName: m.siteName,
       }),
     )
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
@@ -441,6 +446,7 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: S
                   {!selectedSummary.active ? <Badge tone="neutral">Desativado</Badge> : null}
                   {selectedSummary.position ? <span>{selectedSummary.position}</span> : null}
                   {selectedSummary.department ? <span>· {selectedSummary.department}</span> : null}
+                  {selectedSummary.siteName ? <span>· Sede {selectedSummary.siteName}</span> : null}
                   {selectedSummary.employeeCode ? <span>· Matrícula {selectedSummary.employeeCode}</span> : null}
                 </p>
               </div>
@@ -636,7 +642,12 @@ export default async function RelatoriosPage({ searchParams }: { searchParams: S
                             ) : null}
                           </p>
                           <p className="truncate font-mono text-[9.5px] tracking-[0.03em] text-slate-500 uppercase">
-                            {[s.position, s.department, s.employeeCode ? `Mat. ${s.employeeCode}` : null]
+                            {[
+                              s.position,
+                              s.department,
+                              s.siteName ? `Sede ${s.siteName}` : null,
+                              s.employeeCode ? `Mat. ${s.employeeCode}` : null,
+                            ]
                               .filter(Boolean)
                               .join(" · ") || ROLE_LABELS[s.role]}
                           </p>

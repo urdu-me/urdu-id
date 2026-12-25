@@ -63,6 +63,21 @@ describe("evaluateLocation", () => {
     expect(result.workSiteId).toBe("site-2");
   });
 
+  it("com sede vinculada, avalia só a lista restrita e ignora os demais locais", () => {
+    const other: GeofenceSite = { latitude: SP.latitude + 0.02, longitude: SP.longitude, id: "site-2", radiusMeters: 500 };
+    const atOther = { latitude: other.latitude, longitude: other.longitude };
+    // Funcionário está fisicamente na sede 2, mas só pode registrar na sede 1 (vínculo do perfil).
+    const result = evaluateLocation({ location: atOther, sites: [site], policy: "alerta" });
+    expect(result.status).toBe("fora");
+    expect(result.workSiteId).toBeNull();
+    expect(result.flags).toContain("fora_da_area");
+
+    // Sem sede fixa, a mesma posição é aceita na sede 2 (lista completa de locais ativos).
+    const free = evaluateLocation({ location: atOther, sites: [site, other], policy: "alerta" });
+    expect(free.status).toBe("dentro");
+    expect(free.workSiteId).toBe("site-2");
+  });
+
   it("usa a precisão informada como tolerância, limitada a 30 m", () => {
     const justOutside = { latitude: SP.latitude + 0.0013, longitude: SP.longitude }; // ~144 m
     // ~144 m > 100 m + 30 m (mesmo com precisão de 250 m, a tolerância é limitada a 30 m) → fora

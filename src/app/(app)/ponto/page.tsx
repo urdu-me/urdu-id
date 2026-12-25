@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { and, asc, eq, gte, lt } from "drizzle-orm";
-import { ArrowRight, Clock3, History, ScanFace, TriangleAlert } from "lucide-react";
+import { ArrowRight, Clock3, History, MapPin, ScanFace, TriangleAlert } from "lucide-react";
 import { PunchPanel } from "@/components/punch-panel";
 import { Badge } from "@/components/ui/badge";
 import { db } from "@/db";
@@ -67,7 +67,7 @@ export default async function PontoPage() {
       )
       .orderBy(asc(timeRecords.recordedAt)),
     db
-      .select({ id: workSites.id })
+      .select({ id: workSites.id, name: workSites.name })
       .from(workSites)
       .where(and(eq(workSites.orgId, orgId), eq(workSites.active, true))),
   ]);
@@ -76,7 +76,15 @@ export default async function PontoPage() {
   const summary = summarizeDay(records, { now });
   const nextType = nextPunchType(records);
   const firstName = ctx.userName.split(" ")[0];
-  const geofenceOn = ctx.organization.geofencePolicy !== "livre" && sites.length > 0;
+
+  // Sede vinculada ao perfil: o funcionário só registra dentro da cerca dela.
+  // Sem vínculo, valem todos os locais ativos da empresa.
+  const assignedSiteId = ctx.membership.workSiteId;
+  const assignedSites = assignedSiteId ? sites.filter((s) => s.id === assignedSiteId) : sites;
+  const linkedSiteName = assignedSiteId ? (assignedSites[0]?.name ?? null) : null;
+  const policyEnforced = ctx.organization.geofencePolicy !== "livre";
+  const siteUnavailable = Boolean(assignedSiteId) && assignedSites.length === 0 && policyEnforced;
+  const geofenceOn = policyEnforced && assignedSites.length > 0;
 
   return (
     <div className="space-y-7">
@@ -93,7 +101,8 @@ export default async function PontoPage() {
         </div>
         {geofenceOn ? (
           <span className="mb-1 inline-flex items-center gap-1.5 border border-slate-900 bg-white px-3 py-1.5 font-mono text-[10px] font-bold tracking-[0.1em] text-slate-900 uppercase">
-            <Clock3 className="size-3.5 text-brand-600" /> Cerca virtual ativa
+            <Clock3 className="size-3.5 text-brand-600" />{" "}
+            {linkedSiteName ? `Cerca virtual · ${linkedSiteName}` : "Cerca virtual ativa"}
           </span>
         ) : null}
       </header>
@@ -102,7 +111,23 @@ export default async function PontoPage() {
         {/* Coluna principal */}
         <section className="overflow-hidden rounded-xl border border-slate-300 border-t-2 border-t-slate-900 bg-white shadow-[5px_5px_0_rgba(20,22,18,0.07)]">
           <div className="p-5 sm:p-6">
-            {hasFace ? (
+            {siteUnavailable ? (
+              <div className="flex flex-col gap-6 py-1 sm:flex-row sm:items-start">
+                <div className="flex size-20 shrink-0 items-center justify-center rounded-xl border-2 border-slate-900 bg-amber-50 text-amber-700 shadow-[4px_4px_0_#d96b43]">
+                  <MapPin className="size-9" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="eyebrow text-brand-700">Sede indisponível</p>
+                  <h2 className="mt-2 font-display text-[1.95rem] leading-[1.04] font-semibold tracking-[-0.02em] text-slate-950">
+                    O local vinculado ao seu perfil está inativo
+                  </h2>
+                  <p className="mt-2.5 max-w-md text-sm leading-relaxed text-slate-600">
+                    O registro de ponto está bloqueado até que o seu gestor reative o local de trabalho ou troque a sede
+                    vinculada ao seu perfil em <strong className="font-semibold text-slate-900">Funcionários</strong>.
+                  </p>
+                </div>
+              </div>
+            ) : hasFace ? (
               <PunchPanel nextType={nextType} timezone={tz} />
             ) : (
               <div className="flex flex-col gap-6 py-1 sm:flex-row sm:items-start">

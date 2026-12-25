@@ -105,15 +105,30 @@ export async function POST(request: Request) {
     flags.push("relogio_desajustado");
   }
 
-  const sites = await db
+  const assignedSiteId = ctx.membership.workSiteId;
+
+  const activeSites = await db
     .select({
       id: workSites.id,
+      name: workSites.name,
       latitude: workSites.latitude,
       longitude: workSites.longitude,
       radiusMeters: workSites.radiusMeters,
     })
     .from(workSites)
     .where(and(eq(workSites.orgId, orgId), eq(workSites.active, true)));
+
+  // Funcionário vinculado a uma sede só registra ponto dentro da cerca dela.
+  // Sem vínculo (dono, gestor ou funcionário sem sede fixa), valem todos os locais ativos.
+  const sites = assignedSiteId ? activeSites.filter((s) => s.id === assignedSiteId) : activeSites;
+
+  if (assignedSiteId && sites.length === 0 && ctx.organization.geofencePolicy !== "livre") {
+    return jsonError(
+      "O local de trabalho vinculado ao seu perfil está inativo ou foi removido. Fale com o seu gestor para atualizar o vínculo.",
+      409,
+      { code: "WORK_SITE_UNAVAILABLE" },
+    );
+  }
 
   const geo = evaluateLocation({
     location: data.location ?? null,
@@ -123,9 +138,12 @@ export async function POST(request: Request) {
 
   if (!geo.allowed) {
     if (geo.status === "fora") {
+      const gatedSite = assignedSiteId ? sites[0] : null;
       return jsonError(
         geo.distanceMeters !== null
-          ? `Você está fora da área permitida (a cerca de ${Math.round(geo.distanceMeters)} m do local mais próximo).`
+          ? gatedSite
+            ? `Você está fora da área permitida: a cerca de ${Math.round(geo.distanceMeters)} m de ${gatedSite.name}.`
+            : `Você está fora da área permitida (a cerca de ${Math.round(geo.distanceMeters)} m do local mais próximo).`
           : "Você está fora da área permitida para registro de ponto.",
         422,
         { code: "OUTSIDE_GEOFENCE" },

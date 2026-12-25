@@ -74,6 +74,12 @@ export const memberships = pgTable(
     employeeCode: text("employee_code"),
     position: text("position"),
     department: text("department"),
+    /**
+     * Sede/local de trabalho vinculado ao funcionário (multiempresa com várias sedes).
+     * Nulo = sem sede fixa: pode registrar em qualquer local ativo da empresa.
+     * Ao excluir o local, o vínculo é limpo (SET NULL) e o histórico fica preservado.
+     */
+    workSiteId: uuid("work_site_id").references(() => workSites.id, { onDelete: "set null" }),
     active: boolean("active").notNull().default(true),
     /** Consentimento LGPD específico para biometria facial (art. 11). */
     biometricConsentAt: timestamp("biometric_consent_at", { withTimezone: true }),
@@ -90,6 +96,7 @@ export const memberships = pgTable(
     uniqueIndex("memberships_user_id_uq").on(table.userId),
     uniqueIndex("memberships_org_user_uq").on(table.orgId, table.userId),
     index("memberships_org_idx").on(table.orgId),
+    index("memberships_work_site_idx").on(table.workSiteId),
   ],
 );
 
@@ -233,6 +240,10 @@ export const membershipsRelations = relations(memberships, ({ one }) => ({
   user: one(user, {
     fields: [memberships.userId],
     references: [user.id],
+  }),
+  workSite: one(workSites, {
+    fields: [memberships.workSiteId],
+    references: [workSites.id],
   }),
 }));
 

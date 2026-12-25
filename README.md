@@ -4,9 +4,10 @@
 
 Sistema **multiempresa** de registro de ponto para pequenas e médias empresas. O funcionário bate o ponto pelo
 próprio celular (navegador ou PWA instalado na tela inicial): o rosto é mapeado **no aparelho** (68 pontos geométricos
-normalizados + assinatura de aparência de 128 números), a localização é conferida contra os locais da empresa e o
-horário oficial é **sempre o do servidor**. Nenhuma foto ou vídeo sai do celular. O gestor acompanha a equipe, revisa
-alertas e exporta os registros em CSV.
+normalizados + assinatura de aparência de 128 números), a localização é conferida contra a **sede vinculada ao
+funcionário** (ou qualquer local ativo da empresa, quando ele não tem sede fixa) e o horário oficial é **sempre o do
+servidor**. Nenhuma foto ou vídeo sai do celular. O gestor acompanha a equipe, revisa alertas e exporta os registros
+em CSV.
 
 > Projeto em validação. Não substitui, por si só, a homologação exigida pela legislação trabalhista
 > (Portaria MTP 671/2021 e correlatas). Avalie com o jurídico o RIPD e o contrato com os titulares antes de produção.
@@ -97,7 +98,10 @@ npm run dev               # http://localhost:3000
 4. **Compartilhar o código** de 8 caracteres (visível em `/admin` e `/admin/funcionarios`).
 5. O funcionário **cria a conta**, escolhe “Tenho um código”, informa o código e **cadastra o rosto** em `/rosto`
    (3 capturas + consentimento LGPD). Depois é só usar `/ponto`.
-6. No **PWA**: no Chrome/Android, menu → “Instalar aplicativo”; no iPhone (Safari), Compartilhar → “Adicionar à Tela
+6. **Vincular cada pessoa à sua sede** (empresas com mais de um local): em `/admin/funcionarios` → **Editar** →
+   **Sede / local de trabalho**. Quem tem sede fixa só registra dentro da cerca dela; quem fica sem sede fixa pode
+   registrar em qualquer local ativo da empresa (o dono e os gestores só têm sede se forem vinculados).
+7. No **PWA**: no Chrome/Android, menu → “Instalar aplicativo”; no iPhone (Safari), Compartilhar → “Adicionar à Tela
    de Início”. O ícone abre direto em `/ponto`.
 
 ### Perfis
@@ -126,9 +130,10 @@ O app tem duas áreas com propósitos bem separados, compartilhando o mesmo logi
 - `/admin` — visão geral: equipe ativa e rosto pendente, locais ativos, marcações e alertas de hoje, **quem está
   trabalhando / em intervalo / sem marcação agora**, gráfico dos últimos 7 dias, checklist de primeiros passos, código
   de convite e últimas marcações.
-- `/admin/funcionarios` — equipe: buscar/filtrar, cargo, setor, matrícula, papel (dono promove/rebaixa), ativar/desativar,
-  redefinir rosto.
-- `/admin/locais` — locais de trabalho e cerca virtual (cadastro com GPS atual, raio, editar, ativar, excluir).
+- `/admin/funcionarios` — equipe: buscar/filtrar (por papel e por sede), cargo, setor, matrícula, **sede (local de
+  trabalho)**, papel (dono promove/rebaixa), ativar/desativar, redefinir rosto.
+- `/admin/locais` — locais de trabalho e cerca virtual (cadastro com GPS atual, raio, editar, ativar, excluir) e
+  quantos funcionários estão vinculados a cada local como sede fixa.
 - `/admin/registros` — cada marcação com data, hora, funcionário, tipo, local/distância, status, score facial e alertas;
   filtros por período e funcionário; exportação CSV.
 - `/admin/relatorios` — fechamento do mês: resumo por funcionário (dias, horas, intervalos, pendências), **espelho de
@@ -177,6 +182,10 @@ Garantias implementadas:
   - `livre`: não valida localização (útil para equipe externa);
   - a precisão informada pelo aparelho é usada como tolerância, limitada a 30 m; leituras com precisão pior que
     300 m são descartadas como não confiáveis;
+  - **sede vinculada** (`memberships.work_site_id`): o funcionário com sede fixa só é avaliado contra a cerca dessa
+    sede — os demais locais ativos são ignorados e a mensagem de erro cita a distância até ela. Se a sede vinculada
+    estiver inativa (ou tiver sido excluída) e a política não for `livre`, o registro é recusado com
+    `WORK_SITE_UNAVAILABLE` (409) e a tela `/ponto` avisa antes da captura. Sem vínculo, valem todos os locais ativos;
   - **sem local ativo cadastrado a cerca não é aplicada** (status `sem_local_cadastrado`).
 - **Duplicidade e abuso**: mesma pessoa não repete o mesmo tipo de marcação em 60 s (`DUPLICATE_PUNCH`); máximo de
   16 marcações por dia (`DAILY_LIMIT`); limite de requisições por usuário/IP nas rotas sensíveis.
@@ -197,6 +206,7 @@ Garantias implementadas:
 | 422 | `INVALID_GEOMETRY` | Mapa de 68 pontos inválido (formato ou valores) |
 | 422 | `OUTSIDE_GEOFENCE` | Fora da área com política `bloqueio` |
 | 422 | `LOCATION_REQUIRED` | Sem localização confiável com política `bloqueio` |
+| 409 | `WORK_SITE_UNAVAILABLE` | Sede vinculada ao funcionário está inativa (ou removida) e a política de cerca está ativa |
 | 409 | `DUPLICATE_PUNCH` | Mesmo tipo repetido dentro de 60 s |
 | 409 | `DAILY_LIMIT` | Mais de 16 marcações no dia |
 | 422 | `INVALID_DESCRIPTOR` | Vetor facial inválido |
@@ -256,8 +266,9 @@ tests/                      # Vitest (geo, face, time, security, validation)
 
 - `organizations`: nome, `timezone`, `geofence_policy`, `join_code` único.
 - `memberships`: vínculo usuário↔empresa (único por usuário), `role`, `active`, `employee_code`, `position`,
-  `department`, campos de consentimento biométrico (data, versão do termo, revogação).
-- `work_sites`: locais com latitude, longitude, raio e `active`.
+  `department`, `work_site_id` (sede fixa do funcionário; nulo = qualquer local ativo; `SET NULL` ao excluir o
+  local), campos de consentimento biométrico (data, versão do termo, revogação).
+- `work_sites`: locais (sedes) com latitude, longitude, raio e `active`.
 - `face_templates`: até 3 modelos por usuário/empresa, cada um com `descriptor` (128 números, JSONB) e `geometry`
   (68 pontos normalizados = 136 números, JSONB; nulo apenas em modelos legados), `model_version`
   (`urdu/mapa-vetorial@2`). **Sem imagens.**
@@ -283,11 +294,11 @@ tests/                      # Vitest (geo, face, time, security, validation)
 
 ```bash
 npm run typecheck   # sem erros
-npm test            # 5 arquivos, 86 testes
+npm test            # 5 arquivos, 88 testes
 npm run build       # build de produção OK
 ```
 
-Os testes cobrem geolocalização (Haversine, políticas, tolerância, precisão), comparação facial (distância,
+Os testes cobrem geolocalização (Haversine, políticas, tolerância, precisão, cerca restrita à sede vinculada), comparação facial (distância,
 validação de descritor, consistência do cadastro), tempo (fuso, dia local, meses, intervalo em aberto, sequência de
 marcações, resumo de jornada, deriva de relógio), segurança (token HMAC, nonce de uso único, hash encadeado, CSV seguro,
 código de convite) e validação Zod.
@@ -296,6 +307,8 @@ Além disso, o fluxo completo foi exercitado contra o servidor de desenvolviment
 criação de empresa, convite por código, locais, configurações, cadastro facial, desafio, marcações dentro/fora da
 área com e sem vivacidade, bloqueio de replay, duplicidade, hierarquia de papéis, desativação com derrubada de sessão,
 exportação CSV (inclusive filtrada por funcionário) e as páginas de relatórios/espelho, auditoria e histórico mensal.
+Também foram verificados o vínculo de funcionário à sede (edição em Funcionários, contagem em Locais, filtro por
+sede, rejeição de local de outra empresa, `Sede Matriz` no espelho e o aviso de sede inativa em `/ponto`).
 
 ## Limitações conhecidas e próximos passos
 

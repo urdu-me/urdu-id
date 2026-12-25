@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { ArrowLeft, Settings } from "lucide-react";
 import { SitesManager, type SiteRow } from "@/components/admin/sites-manager";
 import { Badge } from "@/components/ui/badge";
 import { db } from "@/db";
-import { workSites } from "@/db/app-schema";
+import { memberships, workSites } from "@/db/app-schema";
 import { GEOFENCE_POLICY_LABELS } from "@/lib/constants";
 import { requireManager } from "@/lib/session";
 
@@ -14,11 +14,20 @@ export const dynamic = "force-dynamic";
 
 export default async function LocaisPage() {
   const ctx = await requireManager();
-  const rows = await db
-    .select()
-    .from(workSites)
-    .where(eq(workSites.orgId, ctx.organization.id))
-    .orderBy(asc(workSites.name));
+  const orgId = ctx.organization.id;
+
+  const [rows, linked] = await Promise.all([
+    db.select().from(workSites).where(eq(workSites.orgId, orgId)).orderBy(asc(workSites.name)),
+    db
+      .select({ workSiteId: memberships.workSiteId, total: sql<number>`count(*)::int` })
+      .from(memberships)
+      .where(eq(memberships.orgId, orgId))
+      .groupBy(memberships.workSiteId),
+  ]);
+
+  const linkedBySite = new Map(
+    linked.filter((l): l is { workSiteId: string; total: number } => l.workSiteId !== null).map((l) => [l.workSiteId, l.total]),
+  );
 
   const sites: SiteRow[] = rows
     .map((s) => ({
@@ -29,6 +38,7 @@ export default async function LocaisPage() {
       longitude: s.longitude,
       radiusMeters: s.radiusMeters,
       active: s.active,
+      linkedEmployees: linkedBySite.get(s.id) ?? 0,
     }))
     .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, "pt-BR"));
 
@@ -50,8 +60,10 @@ export default async function LocaisPage() {
               Locais e cerca virtual
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
-              Cadastre os endereços da empresa com um raio de tolerância. A cada marcação o servidor confere a distância
-              entre o celular do funcionário e o local mais próximo.
+              Cadastre os endereços da empresa com um raio de tolerância. Em{" "}
+              <strong className="font-semibold text-slate-900">Funcionários</strong>, cada pessoa pode ser vinculada à
+              sede onde trabalha e só registra ponto dentro da cerca dela; quem fica sem sede fixa pode registrar em
+              qualquer local ativo. A cada marcação o servidor confere a distância entre o celular e o local.
             </p>
           </div>
           <Badge tone={policy === "livre" ? "neutral" : policy === "bloqueio" ? "brand" : "info"}>

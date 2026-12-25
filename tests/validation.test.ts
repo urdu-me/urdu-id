@@ -73,6 +73,24 @@ describe("schema de atualização de funcionário", () => {
       expect(parsed.data.employeeCode).toBeNull();
     }
   });
+
+  it("aceita sede válida ou nula (limpar vínculo) e rejeita id inválido", () => {
+    const siteId = "123e4567-e89b-42d3-a456-426614174000";
+    const withSite = updateEmployeeSchema.safeParse({ workSiteId: siteId });
+    expect(withSite.success).toBe(true);
+    if (withSite.success) expect(withSite.data.workSiteId).toBe(siteId);
+
+    const cleared = updateEmployeeSchema.safeParse({ workSiteId: null });
+    expect(cleared.success).toBe(true);
+    if (cleared.success) expect(cleared.data.workSiteId).toBeNull();
+
+    const untouched = updateEmployeeSchema.safeParse({ position: "Caixa" });
+    expect(untouched.success).toBe(true);
+    if (untouched.success) expect(untouched.data.workSiteId).toBeUndefined();
+
+    expect(updateEmployeeSchema.safeParse({ workSiteId: "matriz" }).success).toBe(false);
+    expect(updateEmployeeSchema.safeParse({ workSiteId: "" }).success).toBe(false);
+  });
 });
 
 describe("schema de cadastro facial", () => {

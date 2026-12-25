@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
   CircleAlert,
+  MapPin,
   Pencil,
   ScanFace,
   Search,
@@ -22,6 +23,12 @@ import type { MemberRole } from "@/db/app-schema";
 import { ROLE_LABELS } from "@/lib/constants";
 import { cn, initials } from "@/lib/utils";
 
+export type SiteOption = {
+  id: string;
+  name: string;
+  active: boolean;
+};
+
 export type EmployeeRow = {
   id: string;
   userId: string;
@@ -32,6 +39,8 @@ export type EmployeeRow = {
   employeeCode: string | null;
   position: string | null;
   department: string | null;
+  /** Sede/local vinculado; nulo = pode registrar em qualquer local ativo. */
+  workSiteId: string | null;
   faceSamples: number;
   joinedAt: string;
 };
@@ -50,10 +59,12 @@ function formatJoined(iso: string): string {
 
 export function EmployeesManager({
   employees,
+  sites,
   currentUserId,
   viewerRole,
 }: {
   employees: EmployeeRow[];
+  sites: SiteOption[];
   currentUserId: string;
   viewerRole: MemberRole;
 }) {
@@ -62,6 +73,7 @@ export function EmployeesManager({
 
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<"todos" | "owner" | "admin" | "employee">("todos");
+  const [siteFilter, setSiteFilter] = useState<string>("todos");
   const [editing, setEditing] = useState<EmployeeRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,17 +89,22 @@ export function EmployeesManager({
     [employees],
   );
 
+  const siteById = useMemo(() => new Map(sites.map((s) => [s.id, s])), [sites]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return sorted.filter((e) => {
       if (roleFilter !== "todos" && e.role !== roleFilter) return false;
+      if (siteFilter === "sem" && e.workSiteId) return false;
+      if (siteFilter !== "todos" && siteFilter !== "sem" && e.workSiteId !== siteFilter) return false;
       if (!q) return true;
-      return [e.name, e.email, e.employeeCode ?? "", e.position ?? "", e.department ?? ""]
+      const siteName = e.workSiteId ? (siteById.get(e.workSiteId)?.name ?? "") : "";
+      return [e.name, e.email, e.employeeCode ?? "", e.position ?? "", e.department ?? "", siteName]
         .join(" ")
         .toLowerCase()
         .includes(q);
     });
-  }, [sorted, query, roleFilter]);
+  }, [sorted, query, roleFilter, siteFilter, siteById]);
 
   const activeCount = employees.filter((e) => e.active).length;
   const pendingFace = employees.filter((e) => e.active && e.faceSamples === 0).length;
@@ -197,7 +214,7 @@ export function EmployeesManager({
           <Select
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value as typeof roleFilter)}
-            className="sm:w-52"
+            className="sm:w-48"
             aria-label="Filtrar por papel"
           >
             <option value="todos">Todos os papéis</option>
@@ -205,6 +222,23 @@ export function EmployeesManager({
             <option value="admin">Gestores</option>
             <option value="employee">Funcionários</option>
           </Select>
+          {sites.length > 0 ? (
+            <Select
+              value={siteFilter}
+              onChange={(e) => setSiteFilter(e.target.value)}
+              className="sm:w-48"
+              aria-label="Filtrar por sede"
+            >
+              <option value="todos">Todas as sedes</option>
+              <option value="sem">Sem sede fixa</option>
+              {sites.map((site) => (
+                <option key={site.id} value={site.id}>
+                  {site.name}
+                  {site.active ? "" : " (inativa)"}
+                </option>
+              ))}
+            </Select>
+          ) : null}
         </div>
         <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200 pt-2.5 font-mono text-[9.5px] tracking-[0.05em] text-slate-500 uppercase">
           <span>
@@ -237,6 +271,7 @@ export function EmployeesManager({
           {filtered.map((person) => {
             const busy = busyId === person.id;
             const isSelf = person.userId === currentUserId;
+            const site = person.workSiteId ? siteById.get(person.workSiteId) : null;
             return (
               <li
                 key={person.id}
@@ -277,6 +312,16 @@ export function EmployeesManager({
                           <CircleAlert className="size-3" /> Sem rosto
                         </Badge>
                       )}
+                      {site ? (
+                        <Badge tone={site.active ? "info" : "warning"}>
+                          <MapPin className="size-3" /> {site.name}
+                          {site.active ? "" : " · inativa"}
+                        </Badge>
+                      ) : person.workSiteId ? null : sites.length > 0 ? (
+                        <Badge tone="neutral">
+                          <MapPin className="size-3" /> Sem sede fixa
+                        </Badge>
+                      ) : null}
                       {person.position ? <Badge tone="neutral">{person.position}</Badge> : null}
                       {person.department ? <Badge tone="neutral">{person.department}</Badge> : null}
                       {person.employeeCode ? <Badge tone="neutral">Matrícula {person.employeeCode}</Badge> : null}
@@ -343,6 +388,7 @@ export function EmployeesManager({
         <EditEmployeeModal
           key={editing.id}
           employee={editing}
+          sites={sites}
           canChangeRole={canChangeRole(editing)}
           canToggleActive={canToggleActive(editing)}
           onClose={() => setEditing(null)}
@@ -359,12 +405,14 @@ export function EmployeesManager({
 
 function EditEmployeeModal({
   employee,
+  sites,
   canChangeRole,
   canToggleActive,
   onClose,
   onSaved,
 }: {
   employee: EmployeeRow;
+  sites: SiteOption[];
   canChangeRole: boolean;
   canToggleActive: boolean;
   onClose: () => void;
@@ -373,6 +421,7 @@ function EditEmployeeModal({
   const [employeeCode, setEmployeeCode] = useState(employee.employeeCode ?? "");
   const [position, setPosition] = useState(employee.position ?? "");
   const [department, setDepartment] = useState(employee.department ?? "");
+  const [workSiteId, setWorkSiteId] = useState(employee.workSiteId ?? "");
   const [role, setRole] = useState<"admin" | "employee">(employee.role === "admin" ? "admin" : "employee");
   const [active, setActive] = useState(employee.active);
   const [error, setError] = useState<string | null>(null);
@@ -387,6 +436,7 @@ function EditEmployeeModal({
       employeeCode: employeeCode.trim() || null,
       position: position.trim() || null,
       department: department.trim() || null,
+      workSiteId: workSiteId || null,
     };
     if (canChangeRole && role !== employee.role) payload.role = role;
     if (canToggleActive && active !== employee.active) payload.active = active;
@@ -476,6 +526,24 @@ function EditEmployeeModal({
               maxLength={30}
             />
             <FieldHint>Opcional. Aparece nos relatórios para facilitar a conferência da folha.</FieldHint>
+          </Field>
+
+          <Field>
+            <Label htmlFor="emp-site">Sede / local de trabalho</Label>
+            <Select id="emp-site" value={workSiteId} onChange={(e) => setWorkSiteId(e.target.value)}>
+              <option value="">Sem sede fixa — qualquer local ativo da empresa</option>
+              {sites.map((site) => (
+                <option key={site.id} value={site.id}>
+                  {site.name}
+                  {site.active ? "" : " (inativa)"}
+                </option>
+              ))}
+            </Select>
+            <FieldHint>
+              {workSiteId
+                ? "A pessoa só consegue registrar o ponto dentro da cerca deste local."
+                : "Sem sede fixa, a pessoa pode registrar em qualquer local ativo da empresa. Para empresas com várias sedes, vincule cada pessoa à sede onde trabalha."}
+            </FieldHint>
           </Field>
 
           {canChangeRole ? (

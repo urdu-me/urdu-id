@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { eq, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { ArrowLeft, KeyRound, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { EmployeesManager, type EmployeeRow } from "@/components/admin/employees-manager";
 import { CopyButton } from "@/components/copy-button";
 import { db } from "@/db";
-import { faceTemplates, memberships } from "@/db/app-schema";
+import { faceTemplates, memberships, workSites } from "@/db/app-schema";
 import { user } from "@/db/auth-schema";
 import { requireManager } from "@/lib/session";
 
@@ -16,7 +16,7 @@ export default async function FuncionariosPage() {
   const ctx = await requireManager();
   const orgId = ctx.organization.id;
 
-  const [rows, faces] = await Promise.all([
+  const [rows, faces, siteRows] = await Promise.all([
     db
       .select({
         id: memberships.id,
@@ -26,6 +26,7 @@ export default async function FuncionariosPage() {
         employeeCode: memberships.employeeCode,
         position: memberships.position,
         department: memberships.department,
+        workSiteId: memberships.workSiteId,
         joinedAt: memberships.joinedAt,
         name: user.name,
         email: user.email,
@@ -38,6 +39,11 @@ export default async function FuncionariosPage() {
       .from(faceTemplates)
       .where(eq(faceTemplates.orgId, orgId))
       .groupBy(faceTemplates.userId),
+    db
+      .select({ id: workSites.id, name: workSites.name, active: workSites.active })
+      .from(workSites)
+      .where(eq(workSites.orgId, orgId))
+      .orderBy(asc(workSites.name)),
   ]);
 
   const facesByUser = new Map(faces.map((f) => [f.userId, f.total]));
@@ -51,6 +57,7 @@ export default async function FuncionariosPage() {
     employeeCode: r.employeeCode,
     position: r.position,
     department: r.department,
+    workSiteId: r.workSiteId,
     faceSamples: facesByUser.get(r.userId) ?? 0,
     joinedAt: r.joinedAt.toISOString(),
   }));
@@ -70,8 +77,8 @@ export default async function FuncionariosPage() {
             Funcionários
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
-            Gerencie quem tem acesso à empresa, cargos, matrículas e a biometria facial. Desativar alguém encerra as
-            sessões abertas na hora e mantém o histórico de ponto.
+            Gerencie quem tem acesso à empresa, cargos, matrículas, a sede de cada pessoa e a biometria facial.
+            Desativar alguém encerra as sessões abertas na hora e mantém o histórico de ponto.
           </p>
         </div>
       </header>
@@ -107,7 +114,12 @@ export default async function FuncionariosPage() {
         </div>
       </section>
 
-      <EmployeesManager employees={employees} currentUserId={ctx.userId} viewerRole={ctx.membership.role} />
+      <EmployeesManager
+        employees={employees}
+        sites={siteRows}
+        currentUserId={ctx.userId}
+        viewerRole={ctx.membership.role}
+      />
     </div>
   );
 }

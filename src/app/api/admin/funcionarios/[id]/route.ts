@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { memberships } from "@/db/app-schema";
+import { memberships, workSites } from "@/db/app-schema";
 import { session } from "@/db/auth-schema";
 import { jsonError, jsonOk, readJson, requireApiMember } from "@/lib/api";
 import { logAudit } from "@/lib/audit";
@@ -13,7 +13,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /**
  * Atualiza dados de um funcionário/gestor da empresa: cargo, matrícula,
- * setor, papel e ativação. Regras de hierarquia:
+ * setor, sede (local de trabalho), papel e ativação. Regras de hierarquia:
  * - ninguém altera o dono;
  * - gestor (admin) não altera outro gestor nem papéis;
  * - apenas o dono promove/rebaixa papéis;
@@ -63,6 +63,21 @@ export async function PATCH(request: Request, { params }: Params) {
   if (data.position !== undefined) updates.position = data.position;
   if (data.department !== undefined) updates.department = data.department;
 
+  // Sede vinculada: precisa existir e pertencer à mesma empresa (multiempresa).
+  if (data.workSiteId !== undefined) {
+    if (data.workSiteId === null) {
+      updates.workSiteId = null;
+    } else {
+      const [site] = await db
+        .select({ id: workSites.id })
+        .from(workSites)
+        .where(and(eq(workSites.id, data.workSiteId), eq(workSites.orgId, ctx.organization.id)))
+        .limit(1);
+      if (!site) return jsonError("Local de trabalho não encontrado nesta empresa.", 422);
+      updates.workSiteId = site.id;
+    }
+  }
+
   if (Object.keys(updates).length === 0) {
     return jsonError("Nenhuma alteração enviada.", 400);
   }
@@ -98,6 +113,7 @@ export async function PATCH(request: Request, { params }: Params) {
       employeeCode: updated.employeeCode,
       position: updated.position,
       department: updated.department,
+      workSiteId: updated.workSiteId,
     },
   });
 }

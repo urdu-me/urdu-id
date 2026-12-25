@@ -64,6 +64,8 @@ export const updateEmployeeSchema = z.object({
   employeeCode: optionalText(30, "Matrícula"),
   position: optionalText(80, "Cargo"),
   department: optionalText(80, "Setor"),
+  /** Sede/local vinculado; `null` limpa o vínculo (o funcionário passa a poder registrar em qualquer local ativo). */
+  workSiteId: z.uuid("Local de trabalho inválido").nullable().optional(),
 });
 
 export const faceEnrollSchema = z.object({

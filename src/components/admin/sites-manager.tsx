@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Crosshair,
@@ -10,6 +11,7 @@ import {
   Plus,
   Power,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
@@ -25,6 +27,8 @@ export type SiteRow = {
   longitude: number;
   radiusMeters: number;
   active: boolean;
+  /** Quantos funcionários estão vinculados a este local como sede fixa. */
+  linkedEmployees: number;
 };
 
 type FormState = {
@@ -212,9 +216,13 @@ export function SitesManager({ sites, policy }: { sites: SiteRow[]; policy: "liv
   }
 
   async function removeSite(site: SiteRow) {
+    const linkedNote =
+      site.linkedEmployees > 0
+        ? ` ${site.linkedEmployees} ${site.linkedEmployees === 1 ? "pessoa vinculada fica" : "pessoas vinculadas ficam"} sem sede fixa e passa(m) a poder registrar em qualquer local ativo.`
+        : "";
     if (
       !window.confirm(
-        `Excluir o local “${site.name}”? Os registros de ponto antigos continuam guardados, mas perdem o vínculo com este local.`,
+        `Excluir o local “${site.name}”? Os registros de ponto antigos continuam guardados, mas perdem o vínculo com este local.${linkedNote}`,
       )
     ) {
       return;
@@ -493,9 +501,15 @@ export function SitesManager({ sites, policy }: { sites: SiteRow[]; policy: "liv
                         </p>
                       </div>
                     </div>
-                    <Badge tone={site.active ? "success" : "neutral"}>
-                      {site.active ? "Ativo" : "Inativo"}
-                    </Badge>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <Badge tone={site.active ? "success" : "neutral"}>{site.active ? "Ativo" : "Inativo"}</Badge>
+                      {site.linkedEmployees > 0 ? (
+                        <Badge tone="info">
+                          <Users className="size-3" /> {site.linkedEmployees}{" "}
+                          {site.linkedEmployees === 1 ? "pessoa" : "pessoas"}
+                        </Badge>
+                      ) : null}
+                    </div>
                   </div>
 
                   <dl className="mt-4 grid grid-cols-3 gap-px overflow-hidden rounded-md border border-slate-300 bg-slate-300 text-xs">
@@ -545,9 +559,15 @@ export function SitesManager({ sites, policy }: { sites: SiteRow[]; policy: "liv
 
       <p className="flex items-start gap-2 border-t border-slate-300 pt-4 text-xs leading-relaxed text-slate-500">
         <Crosshair className="mt-0.5 size-4 shrink-0 text-brand-600" />
-        O cálculo de distância usa a fórmula de Haversine no servidor, com os dados de GPS enviados pelo celular no
-        momento da marcação. Nenhum rastreamento contínuo é feito: a localização é pedida só quando o funcionário
-        registra o ponto.
+        <span>
+          O cálculo de distância usa a fórmula de Haversine no servidor, com os dados de GPS enviados pelo celular no
+          momento da marcação. Nenhum rastreamento contínuo é feito: a localização é pedida só quando o funcionário
+          registra o ponto. Para vincular alguém a uma sede, abra{" "}
+          <Link href="/admin/funcionarios" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
+            Funcionários
+          </Link>{" "}
+          → Editar → Sede / local de trabalho.
+        </span>
       </p>
     </div>
   );
