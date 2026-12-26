@@ -12,7 +12,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { Logo, UrdumeWordmark } from "@/components/logo";
+import { Logo, UrdumeLogo } from "@/components/logo";
 import { getServerSession } from "@/lib/session";
 
 const features: { n: string; icon: LucideIcon; title: string; text: string }[] = [
@@ -601,19 +601,21 @@ export default async function LandingPage() {
                 exigida pela legislação trabalhista.
               </p>
             </div>
-            <div className="flex flex-col gap-3 sm:items-end sm:text-right">
-              <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-[#efece4]/50 uppercase">
-                Um produto do ateliê
-              </p>
-              <a
-                href="https://urdume.vercel.app"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Urdume — Ateliê de Software"
-                className="inline-flex text-[#efece4] transition hover:text-[#a3b86c]"
-              >
-                <UrdumeWordmark className="h-5 w-auto" />
-              </a>
+            <div className="flex flex-col gap-4 sm:items-end sm:text-right">
+              <div className="flex flex-col gap-2.5 sm:items-end">
+                <p className="font-mono text-[10px] font-bold tracking-[0.16em] text-[#efece4]/50 uppercase">
+                  Um produto do ateliê
+                </p>
+                <a
+                  href="https://urdume.vercel.app"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Urdume — Ateliê de Software (abre o site do ateliê)"
+                  className="inline-flex rounded-sm text-[#efece4] transition-colors hover:text-[#a3b86c] focus-visible:text-[#a3b86c] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a3b86c]"
+                >
+                  <UrdumeLogo />
+                </a>
+              </div>
               <p className="font-mono text-[10px] leading-relaxed tracking-[0.08em] text-[#efece4]/55 uppercase">
                 Feito à mão. Preço de gente.
                 <br />© 2026 Urdume — Ateliê de Software

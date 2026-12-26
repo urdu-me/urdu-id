@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { Logo, UrdumeWordmark } from "@/components/logo";
+import { Logo, UrdumeLogo } from "@/components/logo";
 
 const POINTS = [
   ["01", "O rosto vira mapa", "68 pontos geométricos e 128 números de aparência, calculados no celular."],
@@ -49,9 +49,15 @@ export function AuthShell({
             Projeto em validação. A biometria é tratada como dado sensível (LGPD, art. 11) e só é coletada com
             consentimento específico na tela “Meu rosto”.
           </p>
-          <p className="mt-4 flex items-center gap-2.5 font-mono text-[9px] font-bold tracking-[0.14em] text-[#efece4]/50 uppercase">
-            <UrdumeWordmark className="h-3 w-auto text-[#a3b86c]" /> Urdume — Ateliê de Software
-          </p>
+          <a
+            href="https://urdume.vercel.app"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Urdume — Ateliê de Software (abre o site do ateliê)"
+            className="mt-5 inline-flex rounded-sm text-[#efece4] transition-colors hover:text-[#a3b86c] focus-visible:text-[#a3b86c] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a3b86c]"
+          >
+            <UrdumeLogo compact className="items-start" />
+          </a>
         </div>
       </aside>
 

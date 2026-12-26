@@ -18,7 +18,10 @@ O **Urdu ID tem símbolo próprio**: um **U** (de Urdu) em sálvia, com o **pont
 "ponto" do relógio e o olhar de quem registra a jornada. A base de tinta e a paleta sálvia/papel/terracota mantêm o
 parentesco com o ateliê. A **Urdume** aparece como assinatura: o símbolo do urdume (fios verticais em sálvia cruzados
 com a trama em papel, de onde escapa o fio em terracota) e a palavra **URDUME** ficam reservados à marca do ateliê
-("por Urdume — Ateliê de Software").
+("por Urdume — Ateliê de Software"). No rodapé da landing e no painel lateral das telas de acesso, a assinatura é o
+**logotipo completo da Urdume** (`UrdumeLogo` em `src/components/logo.tsx`): símbolo + palavra URDUME + descritor
+"ATELIÊ DE SOFTWARE" em Space Mono, nas mesmas proporções do ateliê (símbolo 64×64, palavra a 75% transladada e
+descritor centralizado embaixo); em fundo de tinta o conjunto fica em papel e ganha sálvia no hover.
 
 | Token | Cor | Hex | Uso |
 | --- | --- | --- | --- |
